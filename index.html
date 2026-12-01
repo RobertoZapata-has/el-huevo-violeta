@@ -126,7 +126,7 @@ table.rec tr.me td{background:#ffe680}
 <body>
 <canvas id="cv"></canvas>
 
-<div class="scr dim" id="loading"><h1>EL HUEVO VIOLETA</h1><div class="bar"><i id="lbar"></i></div><p id="ltxt">Pegando figuritas…</p><button class="btn hidden" id="lgo">▶ TOCÁ PARA EMPEZAR</button></div>
+<div class="scr dim" id="loading"><h1>EL HUEVO VIOLETA</h1><div class="bar"><i id="lbar"></i></div><p id="ltxt">Pegando figuritas…</p><button class="btn hidden" id="lgo">▶ TOCÁ PARA EMPEZAR</button><button class="btn alt sm hidden" id="lfix" onclick="hvRepair()">¿SE TRABÓ? TOCÁ PARA REPARAR</button></div>
 
 <div class="scr hidden" id="menu">
   <h1>EL HUEVO VIOLETA</h1>
@@ -222,7 +222,27 @@ table.rec tr.me td{background:#ffe680}
 <div class="scr hidden" id="rotate"><div class="ph"></div><h2>GIRÁ EL CEL</h2><p>El Huevo Violeta se juega con el cel acostado.</p></div>
 <button class="btn sm hidden" id="shopBtn">🛒 COMPRAR</button>
 <div id="toast"></div>
-<script src="meta.js"></script>
-<script src="game.js"></script>
+<script>
+/* Rescate: si algo falla mientras carga, borra lo guardado para jugar sin internet y recarga una vez.
+   La partida (localStorage) no se toca. */
+window.HV_VER = 6;
+function hvRepair() {
+  try { sessionStorage.setItem('hv-repair', '1'); } catch (e) {}
+  const done = () => location.reload();
+  Promise.all([
+    'serviceWorker' in navigator ? navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))) : 0,
+    window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : 0,
+  ]).then(done, done);
+}
+window.addEventListener('error', () => {
+  const l = document.getElementById('loading');
+  if (!l || l.classList.contains('hidden')) return;
+  let tried = false; try { tried = sessionStorage.getItem('hv-repair') === '1'; } catch (e) {}
+  if (!tried) hvRepair(); else document.getElementById('lfix').classList.remove('hidden');
+});
+setTimeout(() => { const l = document.getElementById('loading'), g = document.getElementById('lgo'); if (l && !l.classList.contains('hidden') && g && g.classList.contains('hidden')) document.getElementById('lfix').classList.remove('hidden'); }, 12000);
+</script>
+<script src="meta.js?v=6"></script>
+<script src="game.js?v=6"></script>
 </body>
 </html>

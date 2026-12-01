@@ -1695,6 +1695,7 @@ requestAnimationFrame(frame);
 const CORE = Object.keys(STRIPS).concat(Object.keys(SIZES).filter(n => !/^h-|^portada|^princesa-retrato/.test(n)));
 loadAll(CORE, k => { $('lbar').style.width = Math.round(k * 100) + '%'; }).then(() => {
   document.fonts && document.fonts.load('20px "Luckiest Guy"');
+  try { sessionStorage.removeItem('hv-repair'); } catch (e) {} $('lfix').classList.add('hidden');
   backTrap(); $('lbar').parentElement.classList.add('hidden'); $('ltxt').textContent = 'Subí el volumen 🔊'; $('lgo').classList.remove('hidden');
   // las viñetas se cargan de fondo
   setTimeout(() => Object.values(COMIC).flat().map(c => c[0]).forEach(n => { const i = new Image(); i.src = 'a/' + n + '.webp'; }), 400);

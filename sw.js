@@ -1,5 +1,7 @@
-/* El Huevo Violeta — service worker: el juego funciona sin conexión */
-const CACHE = 'huevo-v5';
+/* El Huevo Violeta — service worker: el juego funciona sin conexión.
+   El código (html, js) se pide primero a la red, así nunca se mezcla una versión vieja con una nueva.
+   Las imágenes y fuentes salen de la caché. */
+const CACHE = 'huevo-v6';
 const FILES = [
   './',
   'index.html',
@@ -149,9 +151,18 @@ const FILES = [
   'a/vagon-carga.webp',
   'a/vagon-pasajeros.webp'
 ];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => fetch(new Request(f, { cache: 'reload' })).then(r => { if (r.ok) return c.put(f, r); }).catch(() => {})))).then(() => self.skipWaiting()));
+});
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+const isCode = u => u.pathname.endsWith('/') || /\.(html|js|webmanifest)$/.test(u.pathname);
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request).then(res => { const cp = res.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); return res; })));
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  if (isCode(u)) {
+    e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(res => { if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); } return res; })
+      .catch(() => caches.match(e.request, { ignoreSearch: true })));
+    return;
+  }
+  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request).then(res => { if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); } return res; })));
 });
